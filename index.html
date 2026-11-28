@@ -1678,8 +1678,31 @@ const Store = (() => {
     if(!requests.video) requests.video = [];
     if(!points.ledger) points.ledger = [];
     await healConfig();                       // v10.3：config 目录表空自愈（从部署自举源回拉）
+    reconcileBatchCounters();
     _degraded = false;
     return state();
+  }
+  function reconcileBatchCounters(){
+    const maxByKey = {};
+    for(const entry of (meta.items||[])){
+      const match = String(entry.batchNo||'').match(/^信摄秘〔(\d{4})〕([^字])字第(\d+)号$/);
+      if(!match) continue;
+      const key = match[1] + ':' + match[2], number = Number(match[3]);
+      if(Number.isSafeInteger(number) && number > (maxByKey[key]||0)) maxByKey[key] = number;
+    }
+    cfg.batch = cfg.batch || {};
+    let changed = false;
+    for(const key of Object.keys(maxByKey)){
+      if(maxByKey[key] > (+cfg.batch[key]||0)){
+        cfg.batch[key] = maxByKey[key];
+        changed = true;
+      }
+    }
+    if(changed){
+      LS.set('config', cfg);
+      scheduleWrite('config').catch(e =>
+        console.warn('批号计数器同步失败，已保留本机快照并等待重试:', (e && e.message)||e));
+    }
   }
   /* ---------- config 空目录自愈（v10.3） ----------
    * 启动后发现 cfg.folders 为空（config 读取失败落空 defaults / 遭旧版踩踏）：
