@@ -905,6 +905,7 @@ const YST = (() => {
     if(pair.length !== 2 || pair.some(part => !/^[A-Za-z0-9_-]+$/.test(part)))
       throw new Error('下载凭证格式无效');
     const name = String(file.wjm || '');
+    if(!name || !file.pz) throw new Error('网盘文件信息不完整');
     const ext = (name.match(/\.([^.]+)$/) || [])[1];
     const size = file.dx;
     const cacheable = !!file.fwq && file.qlpd !== true && file.qlpd !== 1 &&
@@ -1513,6 +1514,17 @@ const Store = (() => {
     if(!latest) throw new Error('数据文件缺失: ' + name);
     return YST.readJSON(YST.dlUrl(latest, xzpz));
   }
+  async function resolveLiveFile(entry, source){
+    const folder = ((cfg && cfg.folders) || []).find(f => f.id === entry.folderId);
+    const disk = source && source.disk;
+    if(!folder || !folder.bh) throw new Error('文档目录信息缺失');
+    if(!disk || disk.bh == null) throw new Error('文档网盘指针缺失');
+    const listing = await YST.wjdq(folder.bh);
+    const file = (listing.lb || []).find(f => String(f.bh) === String(disk.bh));
+    if(!file) throw new Error('网盘文件不存在或已被清理');
+    if(!listing.ml || !listing.ml.xzpz) throw new Error('网盘未返回有效下载凭证');
+    return {file, xzpz:listing.ml.xzpz};
+  }
 
   /* ---------- 写队列（合并短窗口内同一文件的多次写入，仅上传最新内存态） ---------- */
   const _wq = {};
@@ -2000,7 +2012,8 @@ const Store = (() => {
     const out = [];
     for(const e of sorted){
       try {
-        const r = await fetch(YST.dlUrl(e.disk, e.xzpz || (cfg.folders.find(f=>f.id===e.folderId)||{}).xzpz), {method:'GET', cache:'no-store'});
+        const live = await resolveLiveFile(e, e);
+        const r = await fetch(YST.dlUrl(live.file, live.xzpz), {method:'GET', cache:'no-store'});
         out.push({id:e.id, name:e.name, ok:r.ok, status:r.status});
         try{ if(r.body) await r.body.cancel(); }catch(_){}
       } catch(err){ out.push({id:e.id, name:e.name, ok:false, status:String(err.message||err).slice(0,40)}); }
@@ -2593,10 +2606,8 @@ const Store = (() => {
   function fmtOf(e, fmt){ return (fmt && e.dual && e.formats && e.formats[fmt]) ? e.formats[fmt] : null; }
   async function fetchRaw(e, fmt){
     const src = fmtOf(e, fmt) || e;
-    // xzpz 优先取运行时目录值
-    let xzpz = src.xzpz || e.xzpz;
-    if(!xzpz){ const folder = cfg.folders.find(f=>f.id===e.folderId); xzpz = folder && folder.xzpz; }
-    const url = YST.dlUrl(src.disk, xzpz || (cfg.folders.find(f=>f.id===e.folderId)||{}).xzpz);
+    const live = await resolveLiveFile(e, src);
+    const url = YST.dlUrl(live.file, live.xzpz);
     const r = await fetch(url, {cache:'no-store'});
     if(!r.ok) throw new Error('文件读取失败 ' + r.status);
     return r.arrayBuffer();
