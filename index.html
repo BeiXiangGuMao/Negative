@@ -762,7 +762,7 @@ const YST = (() => {
   /* 管理密码已迁移至服务端环境变量 YST_ADMIN_PWD，客户端不再持有任何凭据（安全修复） */
   const ADMIN_PWD = '';
   const BOOT_GUEST = "";  /* 服务端自主铸令牌，客户端不再内嵌 JWT */
-  const CFG_BOOT_URL = "https://ys-c.ysepan.com/wap/beixianggumao/Hc4JUA7Iei6j2CE/3jD642Rxg8b8Em8Fu5hPKMKD6n2R/config.json";  /* v10.5 已刷新；注意直链随版本清理会失效，healConfig 已有 WebTemp 兜底 */
+  const CFG_BOOT_URL = "https://ys-c.cccpan.com/v0/beixianggumao/Hc4JUA7Iei6j2CE/3jD642Rxg8b8Em8Fu5hPKMKD6n2R/config.json";  /* v10.5 已刷新；注意直链随版本清理会失效，healConfig 已有 WebTemp 兜底 */
   const BOOT_POOL_URL = "";  /* 引导池已退役：新架构下引擎直接部署在 GitHub Pages，无需启动池兑底 */
   const BUILD_TS = 1791178228432;
   /* 构建注入的三个常量位于本闭包内；发布到 window 供 store.healConfig / ui2.checkEngineUpdate 使用 */
@@ -901,7 +901,7 @@ const YST = (() => {
     return r.json();
   }
   function dlUrl(file, xzpz){
-    return `https://ys-${file.fwq.toLowerCase()}.ysepan.com/wap/${DLMC}/${xzpz}/${file.pz}/${encodeURIComponent(file.wjm)}`;
+    return `https://ys-${file.fwq.toLowerCase()}.cccpan.com/v0/${DLMC}/${xzpz}/${file.pz}/${encodeURIComponent(file.wjm)}`;
   }
   return {boot, call, renew, recoverWithToken, mldq, wjdq, addml, delwj, hqpz, upload, readJSON, dlUrl,
     get tk(){return tk;}, tkExp, DLMC, onAuthFail,
@@ -2950,7 +2950,7 @@ function showRecoveryDlg(){
     <div class="muted" id="rc_s" style="margin-top:8px"></div>
     <div class="foot"><button class="btn" id="rc_c">关闭</button></div>`, {lg:true, sticky:true});
   m.querySelector('#rc_c').onclick = ()=>{ stopRecoveryAuto(); m.remove(); };
-  m.querySelector('#rc_open').onclick = ()=>window.open('http://www.beixianggumao.ysepan.com/', '_blank');
+  m.querySelector('#rc_open').onclick = ()=>window.open('https://beixianggumao.cccpan.com/', '_blank');
   const setBar = p => { const b = m.querySelector('#rc_bar'); if(b) b.style.width = p + '%'; };
   const tryOnce = async (tag) => {
     m.querySelector('#rc_auto_s').textContent = (tag||'') + '重试中…';
