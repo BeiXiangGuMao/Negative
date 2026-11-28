@@ -901,7 +901,19 @@ const YST = (() => {
     return r.json();
   }
   function dlUrl(file, xzpz){
-    return `https://ys-${file.fwq.toLowerCase()}.cccpan.com/v0/${DLMC}/${xzpz}/${file.pz}/${encodeURIComponent(file.wjm)}`;
+    const pair = String(xzpz || '').split(',');
+    if(pair.length !== 2 || pair.some(part => !/^[A-Za-z0-9_-]+$/.test(part)))
+      throw new Error('下载凭证格式无效');
+    const name = String(file.wjm || '');
+    const ext = (name.match(/\.([^.]+)$/) || [])[1];
+    const size = file.dx;
+    const cacheable = !!file.fwq && file.qlpd !== true && file.qlpd !== 1 &&
+      Number.isSafeInteger(size) && size >= 0 &&
+      ((/^(jpg|gif|bmp|png|js|css)$/i.test(ext || '') && size <= 1024000) ||
+       (/^(txt|htm)$/i.test(ext || '') && size <= 102400));
+    const params = new URLSearchParams({lx:'xz'});
+    if(/\.txt$/i.test(name)) params.set('sj', file.sj || '');
+    return `https://ys-${String(file.fwq).toLowerCase()}.cccpan.com/v0/${DLMC}/${pair[cacheable ? 1 : 0]}/${encodeURIComponent(file.pz)}/${encodeURIComponent(name)}?${params}`;
   }
   return {boot, call, renew, recoverWithToken, mldq, wjdq, addml, delwj, hqpz, upload, readJSON, dlUrl,
     get tk(){return tk;}, tkExp, DLMC, onAuthFail,
